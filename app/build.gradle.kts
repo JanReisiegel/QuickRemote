@@ -45,6 +45,15 @@ ksp{
 }
 
 dependencies {
+    // Jádro: launch, async, Flow, Dispatchers.Default / IO
+    implementation(libs.kotlinx.coroutines.core)
+// Android: Dispatchers.Main (hlavní vlákno)
+    implementation(libs.kotlinx.coroutines.android)
+// AndroidX: viewModelScope, lifecycleScope, repeatOnLifecycle
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx.v290)
+// Testy: runTest, TestDispatcher, virtuální čas
+    testImplementation(libs.kotlinx.coroutines.test)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

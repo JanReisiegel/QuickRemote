@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.NFC" />
-    <uses-permission android:name="android.permission.NFC" />
-    <uses-feature android:required="false" android:name="android.hardware.nfc" />
+    <uses-permission android:name="android.permission.TRANSMIT_IR" />
+    <uses-feature android:required="true" android:name="android.hardware.nfc" />
     <uses-feature android:required="false" android:name="android.hardware.consumerir" />
 
     <application
