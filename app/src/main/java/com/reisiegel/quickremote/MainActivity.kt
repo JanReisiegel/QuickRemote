@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import com.reisiegel.quickremote.ui.screen.FavouritesRemotesScreen
 import com.reisiegel.quickremote.ui.screen.ReadRemoteScreen
 import com.reisiegel.quickremote.ui.screen.RemoteScreen
 import com.reisiegel.quickremote.ui.theme.QuickRemoteTheme
+import com.reisiegel.quickremote.util.IrSignalGenerator
 import kotlinx.coroutines.launch
 
 @ExperimentalMaterial3Api
@@ -90,7 +92,9 @@ fun AppNavHost(
         AppDestination.entries.forEach { destination ->
             composable(destination.route) {
                 when (destination) {
-                    AppDestination.Favourites -> FavouritesRemotesScreen()
+                    AppDestination.Favourites -> FavouritesRemotesScreen(
+                        showRemote = changeScreen
+                    )
                     AppDestination.SearchRemote -> AddRemoteScreen(
                         showRemote = changeScreen,
                         searchQuery = searchQuery
@@ -128,6 +132,24 @@ fun MainApp(modifier: Modifier = Modifier) {
         }
     }
 
+    val onAddToFavouritesHandler: () -> Unit = {
+        remote?.let { currentRemote ->
+            scope.launch {
+                val isFav = repository.toggleFavourite(currentRemote.brand, currentRemote.name)
+                val msg = if (isFav) "Přidáno do oblíbených" else "Odebráno z oblíbených"
+                Toast.makeText(localContext, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val isFavourite by remember(remote) {
+        if (remote != null) {
+            repository.isFavourite(remote!!.brand, remote!!.name)
+        } else {
+            kotlinx.coroutines.flow.flowOf(false)
+        }
+    }.collectAsState(initial = false)
+
 
     Scaffold(
         modifier = modifier,
@@ -158,7 +180,9 @@ fun MainApp(modifier: Modifier = Modifier) {
                 screenType = screenType,
                 searchQuery = searchQuery,
                 onSearchQueryChange = { searchQuery = it },
-                onBackClick = onBackClickHandler
+                onBackClick = onBackClickHandler,
+                isFavourite = isFavourite,
+                onAddToFavourites = onAddToFavouritesHandler
             )
         }
     ) { contentPadding ->
@@ -188,7 +212,7 @@ fun MainApp(modifier: Modifier = Modifier) {
                             val irManager = localContext.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
                             if (irManager != null && irManager.hasIrEmitter()) {
                                 try {
-                                    val irData = parseIrCode(button.code)
+                                    val irData = IrSignalGenerator.generateIrSignal(currentRemote, button)
                                     irManager.transmit(irData.first, irData.second)
                                     Toast.makeText(localContext, "Odesláno: ${button.name}", Toast.LENGTH_SHORT).show()
                                 } catch (e: Exception) {
@@ -204,57 +228,4 @@ fun MainApp(modifier: Modifier = Modifier) {
         }
 
     }
-}
-
-private fun parseIrCode(codeStr: String): Pair<Int, IntArray> {
-    val trimmed = codeStr.trim().removeSurrounding("[", "]").replace("\"", "")
-    if (trimmed.contains(",") || trimmed.contains(" ")) {
-        val tokens = trimmed.split(Regex("[,\\s]+"))
-            .filter { it.isNotBlank() }
-            .map { token ->
-                val t = token.trim()
-                if (t.startsWith("0x", ignoreCase = true) || t.startsWith("0X", ignoreCase = true)) {
-                    t.removePrefix("0x").removePrefix("0X").toLongOrNull(16)?.toInt() ?: 0
-                } else {
-                    t.toIntOrNull() ?: t.toLongOrNull()?.toInt() ?: 0
-                }
-            }
-        if (tokens.isNotEmpty()) {
-            val carrierFrequency = if (tokens[0] in 20000..60000) tokens[0] else 38000
-            val pattern = if (tokens[0] in 20000..60000) tokens.drop(1).toIntArray() else tokens.toIntArray()
-            val positivePattern = pattern.map { kotlin.math.abs(it) }.toIntArray()
-            if (positivePattern.isNotEmpty()) {
-                return Pair(carrierFrequency, positivePattern)
-            }
-        }
-    }
-    return hexCodeToNecPattern(trimmed)
-}
-
-private fun hexCodeToNecPattern(hexString: String): Pair<Int, IntArray> {
-    val cleanHex = hexString.trim().removePrefix("0x").removePrefix("0X")
-    val codeValue = cleanHex.toLongOrNull(16) ?: 0L
-    
-    val carrierFrequency = 38000
-    val pattern = mutableListOf<Int>()
-    
-    // NEC Leader
-    pattern.add(9000)
-    pattern.add(4500)
-    
-    // 32 bits LSB first
-    for (i in 0 until 32) {
-        val bit = ((codeValue ushr i) and 1L) == 1L
-        pattern.add(560) // on
-        if (bit) {
-            pattern.add(1690) // off for 1
-        } else {
-            pattern.add(560) // off for 0
-        }
-    }
-    
-    // Stop bit
-    pattern.add(560)
-    
-    return Pair(carrierFrequency, pattern.toIntArray())
 }

@@ -11,5 +11,6 @@ data class FavouriteRemoteEntity(
     val brand: String,
     val name: String,
     @ColumnInfo(name = "custom_name") val customName: String? = null,
-    @ColumnInfo(name = "added_at") val addedAt: Long = System.currentTimeMillis()
+    @ColumnInfo(name = "added_at") val addedAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "icon") val icon: String? = null
 )

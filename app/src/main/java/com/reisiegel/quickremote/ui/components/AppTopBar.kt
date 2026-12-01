@@ -27,7 +27,9 @@ fun AppTopBar(
     screenType: AppScreen,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    isFavourite: Boolean,
+    onAddToFavourites: () -> Unit
 ) {
     if (screenType == AppScreen.MAIN) {
         when (currentScreen) {
@@ -40,7 +42,11 @@ fun AppTopBar(
         }
     }
     else {
-        RemoteTopBar(onBackClick = onBackClick)
+        RemoteTopBar(
+            onBackClick = onBackClick,
+            isFavourite = isFavourite,
+            onAddToFavourites = onAddToFavourites
+        )
     }
 }
 
@@ -113,7 +119,9 @@ private fun ReadRemoteTopBar(){
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RemoteTopBar(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    isFavourite: Boolean,
+    onAddToFavourites: () -> Unit
 ){
     TopAppBar(
         title = { Text(
@@ -125,6 +133,15 @@ private fun RemoteTopBar(
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
                     contentDescription = "Back"
+                )
+            }
+        },
+        actions = {
+            IconButton(onClick = onAddToFavourites) {
+                Icon(
+                    painter = painterResource(if (isFavourite) R.drawable.ic_favorite_fill else R.drawable.ic_favourites),
+                    contentDescription = if (isFavourite) "Remove from Favourites" else "Add to Favourites",
+                    tint = Color.Red
                 )
             }
         }

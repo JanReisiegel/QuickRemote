@@ -43,7 +43,7 @@ interface CatalogDao {
      * @param name Remote name.
      * @return Instance [CatalogRemoteEntity] or `null`, if remoteId doesn't exist
      */
-    @Query("SELECT * FROM catalog_remotes WHERE brand = :brand AND name = :name")
+    @Query("SELECT * FROM catalog_remotes WHERE (brand = :brand OR :brand = '') AND name = :name LIMIT 1")
     suspend fun getRemote(brand: String, name: String): CatalogRemoteEntity?
 
     /**
@@ -53,7 +53,7 @@ interface CatalogDao {
      * @param name Remote name
      * @return List of buttons [CatalogButtonEntity]
      */
-    @Query("SELECT * FROM catalog_buttons WHERE remote_brand = :brand AND remote_name = :name ORDER BY id ASC")
+    @Query("SELECT * FROM catalog_buttons WHERE (remote_brand = :brand OR :brand = '') AND remote_name = :name ORDER BY id ASC")
     suspend fun getButtonsForRemote(brand: String, name: String): List<CatalogButtonEntity>
 
     /**

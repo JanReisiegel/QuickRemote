@@ -44,6 +44,9 @@ interface FavouriteDao {
     @Query("SELECT EXISTS(SELECT 1 FROM favourite_remotes WHERE brand = :brand AND name = :name)")
     fun isFavourite(brand: String, name: String): Flow<Boolean>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM favourite_remotes WHERE brand = :brand AND name = :name)")
+    suspend fun isFavouriteSync(brand: String, name: String): Boolean
+
     /**
      * Renames the saved favourite remote (e.g. to "TV Bedroom").
      *
@@ -52,4 +55,7 @@ interface FavouriteDao {
      */
     @Query("UPDATE favourite_remotes SET custom_name = :customName WHERE brand = :brand AND name = :name")
     suspend fun renameFavourite(brand: String, name: String, customName: String?)
+
+    @Query("UPDATE favourite_remotes SET icon = :icon WHERE brand = :brand AND name = :name")
+    suspend fun updateIcon(brand: String, name: String, icon: String?)
 }
